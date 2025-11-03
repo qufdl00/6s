@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>iPhone 6 Cam – Filter Trigger (6 Effects)</title>
+<style>
+  html,body{
+    height:100%;margin:0;
+    background:linear-gradient(180deg,#fff2f7 0%,#ffdbe8 100%);
+    display:flex;justify-content:center;align-items:center;
+    font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Segoe UI,Roboto,'Noto Sans KR',sans-serif;
+  }
+  .wrapper{display:flex;justify-content:center;align-items:center;gap:48px;transform:translate(-100px,-10px);}
+
+  /* === global back button === */
+  .back-btn{
+    position:fixed; top:16px; left:16px; z-index:9999;
+    padding:8px 14px; border-radius:12px;
+    background:rgba(255,255,255,.7);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.9);
+    color:#222; font-weight:700; font-size:12px; letter-spacing:.2px;
+    box-shadow:0 2px 10px rgba(0,0,0,.15); cursor:pointer; user-select:none;
+  }
+  .back-btn:active{transform:translateY(1px)}
+
+  /* === side panel === */
+  .glass{
+    position:relative;width:220px;height:420px;border-radius:22px;
+    background:rgba(255,255,255,0.35);backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.55);
+    box-shadow:0 10px 24px rgba(0,0,0,.15), inset 0 0 0 1px rgba(255,255,255,.35);
+    display:flex;flex-direction:column;overflow:hidden
+  }
+  .glass-header{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.5)}
+  .hdr-dots{display:flex;gap:6px}
+  .dot{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.2)}
+  .thumbs{flex:1;overflow:auto;padding:12px 10px;scrollbar-width:thin}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid img{
+    width:100%;height:100px;object-fit:cover;border-radius:10px;
+    border:1px solid rgba(255,255,255,.6);box-shadow:0 2px 6px rgba(0,0,0,.15);
+    transition:transform .2s ease, box-shadow .2s ease;cursor:pointer;
+  }
+  .grid img:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.2)}
+  .grid img:active{transform:scale(.98)}
+
+  /* === iPhone body === */
+  .phone{
+    position:relative;width:min(380px,90vw);aspect-ratio:9/19;
+    border-radius:55px;overflow:hidden;
+    background:linear-gradient(145deg,#f9fbfd 0%,#eef1f5 60%,#dfe3e9 100%);
+    box-shadow:0 25px 60px rgba(0,0,0,.25), inset 0 0 0 2px #fff, inset 0 0 0 5px #cfd2d7;
+  }
+  .screenWrap{position:absolute;top:88px;left:18px;right:18px;bottom:90px;border-radius:0;background:#000;overflow:hidden;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.06)}
+  video,#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #photo{display:none;}
+
+  .top{position:absolute;top:30px;left:0;right:0;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;}
+  .camDot{position:absolute;left:calc(50% - 55px);top:15px;width:8px;height:8px;border-radius:50%;background:#1a1a1a;box-shadow:inset 0 0 2px rgba(255,255,255,0.25)}
+  .ear{position:absolute;top:19px;left:50%;transform:translateX(-50%);width:70px;height:6px;border-radius:3px;background:#1a1a1a}
+  .camLens{position:absolute;top:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#1b2237;box-shadow:inset 0 0 2px #000}
+
+  .home{
+    position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+    width:58px;height:58px;border-radius:50%;background:#f9f9f9;
+    box-shadow:inset 0 5px 7px rgba(0,0,0,.3), inset 0 -4px 6px rgba(255,255,255,.7), 0 2px 4px rgba(0,0,0,.25);
+    cursor:pointer;user-select:none;
+  }
+
+  .overlay{position:absolute;inset:0;pointer-events:none}
+  .pink{mix-blend-mode:screen}
+  .flash{background:#fff;opacity:0}
+  .flash.on{animation:flash .3s ease}
+  @keyframes flash{0%{opacity:.9}100%{opacity:0}}
+
+  .toast{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);
+    background:rgba(255,255,255,.7);backdrop-filter:blur(6px);
+    color:#222;border:1px solid rgba(255,255,255,.9);
+    padding:6px 10px;border-radius:10px;font-size:12px;opacity:0;
+    transition:opacity .25s ease
+  }
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+  <!-- Global BACK button -->
+  <button class="back-btn" id="backBtn">BACK</button>
+
+  <div class="wrapper">
+    <div class="glass">
+      <div class="glass-header">
+        <div></div>
+        <div class="hdr-dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+      <div class="thumbs">
+        <div class="grid" id="thumbGrid">
+          <img src="1.jpg" alt="1">
+          <img src="2.jpg" alt="2">
+          <img src="3.jpg" alt="3">
+          <img src="4.jpg" alt="4">
+          <img src="5.jpg" alt="5">
+          <img src="6.jpg" alt="6">
+        </div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="top">
+        <div class="camDot"></div><div class="ear"></div><div class="camLens"></div>
+      </div>
+      <div class="screenWrap" id="screen">
+        <video id="video" autoplay playsinline muted></video>
+        <img id="photo" alt="preview">
+        <div class="overlay pink" id="pink"></div>
+        <div class="overlay flash" id="flash"></div>
+        <div class="toast" id="toast">Filter</div>
+      </div>
+      <div class="home" id="homeBtn" title="Return to Camera"></div>
+    </div>
+  </div>
+
+<script>
+const video=document.getElementById('video');
+const photo=document.getElementById('photo');
+const pink=document.getElementById('pink');
+const flash=document.getElementById('flash');
+const toast=document.getElementById('toast');
+const screen=document.getElementById('screen');
+const homeBtn=document.getElementById('homeBtn');
+const thumbGrid=document.getElementById('thumbGrid');
+const backBtn=document.getElementById('backBtn');
+
+const filters=[
+  {name:'Aden',     video:'brightness(1.06) contrast(1.00) saturate(0.95)', overlay:'linear-gradient(180deg,rgba(255,244,248,.45),rgba(255,200,220,.25))'},
+  {name:'Valencia', video:'brightness(1.08) contrast(1.03) saturate(1.02)', overlay:'linear-gradient(180deg,rgba(255,236,242,.35),rgba(255,180,200,.2))'},
+  {name:'Gingham',  video:'brightness(1.04) contrast(0.98) saturate(0.9)',  overlay:'linear-gradient(180deg,rgba(255,232,240,.28),rgba(255,172,190,.16))'},
+  {name:'Lark',     video:'brightness(1.1) contrast(1.05) saturate(1.1)',  overlay:'linear-gradient(180deg,rgba(255,255,240,.3),rgba(255,200,240,.18))'},
+  {name:'Juno',     video:'brightness(1.12) contrast(1.1) saturate(1.3)',  overlay:'linear-gradient(180deg,rgba(255,230,240,.3),rgba(255,150,200,.25))'},
+  {name:'Perpetua', video:'brightness(1.1) contrast(1.02) saturate(1.15)', overlay:'linear-gradient(180deg,rgba(200,240,255,.25),rgba(255,220,240,.22))'}
+];
+let fi=0; let camStream=null;
+
+function applyFilter(i){
+  const f=filters[i];
+  video.style.filter=f.video;
+  photo.style.filter=f.video;
+  pink.style.background=f.overlay;
+  showToast(f.name);
+}
+function showToast(t){
+  toast.textContent=t;
+  toast.classList.add('show');
+  clearTimeout(showToast.t);
+  showToast.t=setTimeout(()=>toast.classList.remove('show'),900);
+}
+
+async function startCamera(){
+  try{
+    if(!camStream){
+      camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    }
+    video.srcObject=camStream;
+    video.style.display='';
+    photo.style.display='none';
+    applyFilter(fi);
+  }catch(e){
+    console.warn('Camera access failed:',e.message);
+    showToast('No Camera');
+  }
+}
+
+// 초기 카메라 실행
+(async()=>{
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    video.srcObject=camStream;
+  }catch(e){console.warn('Init camera failed:',e.message);}
+  finally{applyFilter(fi);}
+})();
+
+// 썸네일 클릭 → 필터 적용
+document.querySelectorAll('#thumbGrid img').forEach((img,idx)=>{
+  img.addEventListener('click',()=>{
+    photo.src=img.src;
+    photo.style.display='block';
+    video.style.display='none';
+    flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on');
+    fi=idx%filters.length;
+    applyFilter(fi);
+    setTimeout(()=>{startCamera();},400);
+  });
+});
+
+// 좌우 스와이프 → 필터 변경
+let sx=0,down=false;
+const start=e=>{down=true;const p=e.touches?e.touches[0]:e;sx=p.clientX;};
+const end=e=>{
+  if(!down)return;down=false;
+  const p=e.changedTouches?e.changedTouches[0]:e;
+  const dx=p.clientX-sx;
+  if(Math.abs(dx)>50){fi=(fi+(dx<0?1:-1)+filters.length)%filters.length;applyFilter(fi);}
+};
+screen.addEventListener('mousedown',start);
+window.addEventListener('mouseup',end);
+screen.addEventListener('touchstart',start,{passive:true});
+window.addEventListener('touchend',end);
+
+// 홈버튼 → 카메라 복귀
+homeBtn.addEventListener('click',startCamera);
+
+// 뒤로가기 버튼 → 무조건 창 닫기
+backBtn.addEventListener('click',()=>{
+  // 브라우저가 직접 닫기 허용하는 경우에만 실행됨
+  window.open('','_self');
+  window.close();
+});
+</script>
+</body>
+</html>
